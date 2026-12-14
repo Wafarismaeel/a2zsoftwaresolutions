@@ -1,74 +1,37 @@
-import NotifyForm from './NotifyForm.jsx';
+import { useEffect, useState } from 'react';
+import { onAuthStateChanged } from 'firebase/auth';
+import { auth } from './firebase.js';
+import Home from './Home.jsx';
+import AuthPage from './AuthPage.jsx';
+import Profile from './Profile.jsx';
+
+// Hash routes (#/signup) work on GitHub Pages without server rewrites
+const readRoute = () => window.location.hash.replace(/^#\/?/, '');
 
 export default function App() {
-  return (
-    <div className="frame">
-      <div className="content">
-        <div className="brand-wrap">
-          <svg className="logo" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-label="A2Z logo">
-            <path d="M10 46 L10 30 Q10 18 22 18 L32 18 Q44 18 44 30 L44 46"/>
-            <path d="M44 46 L54 46 L54 30 Q54 18 42 18"/>
-            <circle cx="10" cy="46" r="2.6"/>
-            <circle cx="54" cy="46" r="2.6"/>
-          </svg>
-          <div className="brand">A2Z Software Solutions</div>
-        </div>
+  const [route, setRoute] = useState(readRoute);
+  // undefined while Firebase restores the session, null when signed out
+  const [user, setUser] = useState(auth ? undefined : null);
 
-        <div className="badge-row" aria-label="technology focus">
-          <span className="badge">AI Systems</span>
-          <span className="badge">Cloud Apps</span>
-          <span className="badge">Automation</span>
-          <span className="badge">Custom Platforms</span>
-        </div>
+  useEffect(() => {
+    const onHashChange = () => setRoute(readRoute());
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
 
-        <h1>We are building the next layer of digital operations.</h1>
-        <p className="lede">From AI workflows to custom platforms, we create software systems that help ambitious brands automate faster, scale smarter, and launch with confidence.</p>
+  useEffect(() => (auth ? onAuthStateChanged(auth, setUser) : undefined), []);
 
-        <div className="status-bar">
-          <div className="status-head">
-            <span className="live"><span className="dot"></span>Build status</span>
-            <span>50% live</span>
-          </div>
-          <div className="track" aria-label="build progress"></div>
-          <div className="meta">
-            <span>Prototype in motion</span>
-            <span>Launch window: 2027 Q4</span>
-          </div>
-        </div>
+  const needsLogin = route === 'profile' && user === null;
 
-        <NotifyForm />
-      </div>
+  useEffect(() => {
+    if (needsLogin) window.location.replace('#/login');
+  }, [needsLogin]);
 
-      <aside className="panel" aria-label="platform snapshot">
-        <div className="mini-label">System overview</div>
-
-        <div className="stats">
-          <div className="stat">
-            <strong>08</strong>
-            <span>Core modules</span>
-          </div>
-          <div className="stat">
-            <strong>24/7</strong>
-            <span>Ops pipeline</span>
-          </div>
-          <div className="stat">
-            <strong>2.4x</strong>
-            <span>Faster delivery</span>
-          </div>
-          <div className="stat">
-            <strong>99.9%</strong>
-            <span>Uptime target</span>
-          </div>
-        </div>
-
-        <div className="build-card">
-          <div className="row">
-            <span>Deployment</span>
-            <span>Active</span>
-          </div>
-          <div className="value">Cloud-ready</div>
-        </div>
-      </aside>
-    </div>
-  );
+  if (route === 'signup' || route === 'login') {
+    return <AuthPage key={route} mode={route} user={user} />;
+  }
+  if (route === 'profile') {
+    return user ? <Profile key={user.uid} user={user} /> : null;
+  }
+  return <Home user={user} />;
 }

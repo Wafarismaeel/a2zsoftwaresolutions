@@ -1,4 +1,5 @@
 import { initializeApp } from 'firebase/app';
+import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 // Values come from .env.local (see .env.example)
@@ -10,5 +11,7 @@ const config = {
 };
 
 // null until the config is filled in, so the page still loads without it
-export const db =
-  config.apiKey && config.projectId ? getFirestore(initializeApp(config)) : null;
+const app = config.apiKey && config.projectId ? initializeApp(config) : null;
+
+export const auth = app ? getAuth(app) : null;
+export const db = app ? getFirestore(app) : null;

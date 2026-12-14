@@ -9,5 +9,16 @@ service cloud.firestore {
         && email.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$')
         && request.resource.data.createdAt == request.time;
     }
+
+    // Signed-in users can read and save only their own profile
+    match /users/{userId} {
+      allow read: if request.auth != null && request.auth.uid == userId;
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['name', 'company', 'phone', 'updatedAt'])
+        && request.resource.data.name is string && request.resource.data.name.size() <= 100
+        && request.resource.data.company is string && request.resource.data.company.size() <= 100
+        && request.resource.data.phone is string && request.resource.data.phone.size() <= 30
+        && request.resource.data.updatedAt == request.time;
+    }
   }
 }
